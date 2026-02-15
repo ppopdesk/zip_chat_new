@@ -6,11 +6,15 @@ __pycache__/
 .DS_Store
 
 # Ignore TXT files
-*.txt
+article_urls.txt
 
 # Ignore local LanceDB folder
 /zipcar_lancedb/
 zipcar_lancedb/
+
+#Ignore local BM index
+/bm_index/
+bm_index/
 
 #Ignore env
 env

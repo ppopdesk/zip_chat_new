@@ -21,19 +21,20 @@ def get_chunks_from_doc(doc, max_chars = 2000):
 
     # If your text_for_embedding includes Title already, you might want to chunk doc["body"] instead.
     pieces = [
-        base_text[i:i + max_chars]
+        f"{title}\n\n{base_text[i:i + max_chars]}".strip()
         for i in range(0, len(base_text), max_chars)
     ]
 
     rows = []
     for i, piece in enumerate(pieces):
-        rows.append({
-            "id": chunk_id(url, i),
-            "url": url,
-            "title": title,
-            "chunk_index": i,
-            "text_for_embedding": piece
-        })
+        if len(piece) > 200:
+            rows.append({
+                "id": chunk_id(url, i),
+                "url": url,
+                "title": title,
+                "chunk_index": i,
+                "text_for_embedding": piece
+            })
     return rows
 
 
@@ -68,3 +69,24 @@ def ollama_embed(texts, OLLAMA_URL, OLLAMA_MODEL):
         vectors.append(normalize(r.json()["embedding"]))
 
     return np.array(vectors, dtype="float32")
+
+def write_chunks(chunks, writer):
+    """
+    chunks: list of dicts with keys:
+        id, url, title, chunk_index, text_for_embedding
+    """
+
+    for chunk in chunks:
+        # Skip junk or empty chunks
+        text = chunk.get("text_for_embedding", "").strip()
+        if not text:
+            continue
+
+        writer.update_document(
+            id=str(chunk.get("id", "")),
+            url=chunk.get("url", ""),
+            title=chunk.get("title", ""),
+            text_for_embedding=text
+        )
+
+    writer.commit()
